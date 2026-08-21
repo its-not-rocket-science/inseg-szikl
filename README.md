@@ -2,7 +2,7 @@
 
 An interactive chart tracking every recorded day the Ínség-szikla (Rock of Starvation) has been visible in the Danube at Budapest since 1876, based on the Budapest Vigadó tide gauge record.
 
-**[→ View the interactive chart](https://GITHUB_USERNAME.github.io/inseg-szikla/)**
+**[→ View the interactive chart](https://its-not-rocket-science.github.io/inseg-szikla/)**
 
 Produced in response to the viral August 2026 post by [@PaulSchleifer](https://x.com/PaulSchleifer/status/2088925339682816234) (952,000 impressions).
 
@@ -87,7 +87,7 @@ The sceptic argument would need to explain:
 3. Why the 2026 water level is **70% below** the previous all-time record
 4. Why two appearances occurred **four years apart** (2022 and 2026), when the previous typical gap was 75–80 years
 
-Full rebuttal text is included in the [interactive chart page](https://GITHUB_USERNAME.github.io/inseg-szikla/).
+Full rebuttal text is included in the [interactive chart page](https://its-not-rocket-science.github.io/inseg-szikla/).
 
 ---
 
@@ -105,7 +105,7 @@ Full rebuttal text is included in the [interactive chart page](https://GITHUB_US
 
 ## Contributing
 
-Corrections, additional data, or improved estimates for 2019–2026 are welcome via [Issues](https://github.com/GITHUB_USERNAME/inseg-szikla/issues).
+Corrections, additional data, or improved estimates for 2019–2026 are welcome via [Issues](https://github.com/its-not-rocket-science/inseg-szikla/issues).
 
 If you have access to the official VIZEK.HU data for years not currently in the dataset, please open an issue or pull request.
 

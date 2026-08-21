@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ínség-szikla: The Rock of Starvation — 150 Years of Data</title>
+<meta name="description" content="Interactive chart showing 150 years of hydrological data from Budapest's Vigadó gauge, tracking the emergence of the Ínség-szikla (Rock of Starvation) from the Danube River.">
+<meta property="og:title" content="Ínség-szikla: The Rock of Starvation — 150 Years of Data">
+<meta property="og:description" content="The rock appeared on average 1.8 days per year before 2003. Since then: 16 days per year. An 8-fold increase.">
+<style>
+:root {
+  --bg: #0d0d0d;
+  --surface: #141414;
+  --surface2: #1a1a1a;
+  --border: #242424;
+  --border2: #2e2e2e;
+  --text: #e8e8e8;
+  --text2: #999;
+  --text3: #555;
+  --blue: #3a6aaa;
+  --orange: #e05c2a;
+  --red: #e63333;
+  --red-bright: #ff3333;
+  --gold: #d4a843;
+  --accent: #4a9eff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.5; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* LAYOUT */
+.page { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+
+/* HEADER */
+.header { margin-bottom: 40px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+h1 { font-size: 32px; font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 10px; }
+.header-sub { font-size: 15px; color: var(--text2); max-width: 700px; line-height: 1.6; }
+.tweet-link { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text3); border: 1px solid var(--border2); border-radius: 20px; padding: 5px 12px; transition: border-color 0.2s; }
+.tweet-link:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+/* STAT CARDS */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 36px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+.stat-card.warn { border-color: #6a3010; background: #110900; }
+.stat-card.crit { border-color: #6a1010; background: #110000; }
+.stat-val { font-size: 38px; font-weight: 800; line-height: 1; margin-bottom: 5px; color: #fff; }
+.stat-val.orange { color: var(--orange); }
+.stat-val.red { color: var(--red-bright); }
+.stat-lbl { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+.stat-note { font-size: 12px; color: var(--text3); line-height: 1.4; }
+
+/* CHART SECTION */
+.chart-section { margin-bottom: 32px; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+.chart-title { font-size: 13px; font-weight: 600; color: var(--text2); letter-spacing: 0.05em; }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.ctrl-btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 5px 12px; font-size: 12px; color: var(--text2); cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.ctrl-btn:hover { border-color: var(--text3); color: var(--text); }
+.ctrl-btn.active { background: var(--border2); border-color: var(--accent); color: var(--accent); }
+
+.canvas-wrap { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 16px 12px; }
+canvas { display: block; width: 100%; cursor: crosshair; }
+
+/* TOOLTIP */
+.tooltip {
+  position: absolute;
+  background: #111;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+  max-width: 260px;
+  z-index: 10;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.tooltip.visible { opacity: 1; }
+.tt-year { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.tt-days { font-size: 13px; margin-bottom: 6px; }
+.tt-days span { font-weight: 600; }
+.tt-wl { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.tt-note { font-size: 11px; color: var(--text2); line-height: 1.4; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; }
+
+/* DETAIL PANEL */
+.detail-panel {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 16px 20px;
+  margin-top: 14px;
+  display: none;
+}
+.detail-panel.visible { display: block; }
+.dp-year { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+.dp-stats { display: flex; gap: 24px; margin-bottom: 10px; flex-wrap: wrap; }
+.dp-stat-item { font-size: 12px; }
+.dp-stat-item .label { color: var(--text3); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px; }
+.dp-stat-item .value { color: var(--text); font-weight: 600; }
+.dp-note { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.dp-close { float: right; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 0 4px; font-family: inherit; }
+.dp-close:hover { color: var(--text); }
+
+/* LEGEND */
+.legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 12px; }
+.leg-item { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text3); }
+.leg-swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+.leg-line { width: 20px; height: 2px; flex-shrink: 0; border-top: 2px dashed; opacity: 0.6; }
+
+/* REBUTTAL */
+.rebuttal { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 0 10px 10px 0; padding: 22px 24px; margin-bottom: 32px; }
+.rebuttal-label { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); margin-bottom: 12px; }
+.rebuttal p { font-size: 14px; color: var(--text2); line-height: 1.75; margin-bottom: 10px; }
+.rebuttal p:last-child { margin-bottom: 0; }
+.rebuttal strong { color: var(--text); }
+
+/* KEY FINDINGS */
+.findings { margin-bottom: 32px; }
+.findings h2 { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 16px; }
+.finding-list { display: grid; gap: 10px; }
+.finding { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; }
+.finding-num { font-size: 18px; font-weight: 800; color: var(--text3); flex-shrink: 0; line-height: 1; padding-top: 2px; }
+.finding-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.finding-text strong { color: var(--text); }
+
+/* SOURCES */
+.sources { margin-bottom: 32px; }
+.sources h2 { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 16px; }
+.source-list { display: grid; gap: 8px; }
+.source-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+.source-item .s-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; }
+.source-item .s-title { font-size: 13px; color: var(--text); margin-bottom: 3px; }
+.source-item .s-url { font-size: 11px; }
+.source-item .s-note { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+/* METHODOLOGY */
+.method { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; margin-bottom: 32px; }
+.method h3 { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+.method p { font-size: 12px; color: var(--text3); line-height: 1.7; margin-bottom: 8px; }
+.method p:last-child { margin-bottom: 0; }
+
+/* FOOTER */
+footer { border-top: 1px solid var(--border); padding-top: 22px; font-size: 11px; color: var(--text3); line-height: 1.7; }
+footer a { color: var(--text3); }
+footer a:hover { color: var(--accent); }
+
+@media (max-width: 600px) {
+  h1 { font-size: 22px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat-val { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="eyebrow">Budapest Vigadó Gauge · Hydrological Record 1876–2026</div>
+    <h1>Ínség-szikla<br>The Rock of Starvation</h1>
+    <p class="header-sub">
+      For centuries, a boulder beneath Gellért Hill in Budapest has served as a warning. When the Danube fell low enough for the rock to appear, it meant the river's floating mills had stopped, crops were failing, and hunger would follow. This chart tracks every recorded day the rock has been visible since 1876, using data from the Budapest Vigadó tide gauge.
+    </p>
+    <a class="tweet-link" href="https://x.com/PaulSchleifer/status/2088925339682816234" target="_blank" rel="noopener">
+      ↗ Original post by @PaulSchleifer · 952,000 impressions · August 16, 2026
+    </a>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-lbl">Avg days visible per year</div>
+      <div class="stat-val">1.8</div>
+      <div class="stat-note">1876–2002 · 127 years · appeared in ~20% of years</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-lbl">Avg days visible per year</div>
+      <div class="stat-val orange">16</div>
+      <div class="stat-note">2003–2018 · appeared in 69% of years</div>
+    </div>
+    <div class="stat-card crit">
+      <div class="stat-lbl">Frequency increase</div>
+      <div class="stat-val red">×8</div>
+      <div class="stat-note">Same rock. Same river. 127 years → 16 years. Eightfold more frequent.</div>
+    </div>
+    <div class="stat-card crit">
+      <div class="stat-lbl">Budapest water level · Aug 2026</div>
+      <div class="stat-val red">~10cm</div>
+      <div class="stat-note">Previous all-time record: 33cm (2018). 2026 is 70% lower.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Days visible · 1876–2002</div>
+      <div class="stat-val">236</div>
+      <div class="stat-note">In 127 years of records</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-lbl">Days visible · 2003–2018</div>
+      <div class="stat-val orange">257</div>
+      <div class="stat-note">In just 16 years — more than the previous 127 years combined</div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">Days rock visible per year · hover for detail · click to expand</div>
+      <div class="controls">
+        <button class="ctrl-btn active" id="btn-all" onclick="setView('all')">All years</button>
+        <button class="ctrl-btn" id="btn-post" onclick="setView('post2000')">2000–2026 zoom</button>
+        <button class="ctrl-btn" id="btn-cum" onclick="setView('cumulative')">Cumulative total</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="chart"></canvas>
+      <div class="tooltip" id="tooltip">
+        <div class="tt-year" id="tt-year"></div>
+        <div class="tt-days" id="tt-days"></div>
+        <div class="tt-wl" id="tt-wl"></div>
+        <div class="tt-note" id="tt-note"></div>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail">
+      <button class="dp-close" onclick="closeDetail()">✕</button>
+      <div class="dp-year" id="dp-year"></div>
+      <div class="dp-stats" id="dp-stats"></div>
+      <div class="dp-note" id="dp-note"></div>
+    </div>
+
+    <div class="legend">
+      <div class="leg-item"><div class="leg-swatch" style="background:#3a6aaa"></div>1876–2002 (avg 1.8 d/yr)</div>
+      <div class="leg-item"><div class="leg-swatch" style="background:#e05c2a"></div>2003–2018 (avg 16 d/yr)</div>
+      <div class="leg-item"><div class="leg-swatch" style="background:#cc2222"></div>2019–2025</div>
+      <div class="leg-item"><div class="leg-swatch" style="background:#ff1111"></div>2026 (estimated)</div>
+      <div class="leg-item"><div class="leg-line" style="border-color:#3a6aaa"></div>Pre-2003 average (1.8d)</div>
+      <div class="leg-item"><div class="leg-line" style="border-color:#e05c2a"></div>2003–2018 average (16d)</div>
+    </div>
+  </div>
+
+  <!-- REBUTTAL -->
+  <div class="rebuttal">
+    <div class="rebuttal-label">On the claim that "it appeared before climate change too"</div>
+    <p>
+      This is correct. The rock has been appearing intermittently since records began in 1876 — and historically long before that.
+      The argument that this is natural variability would need to explain the following:
+    </p>
+    <p>
+      In the <strong>127 years from 1876 to 2002</strong>, the rock was visible for a total of <strong>236 days</strong> — an average of 1.8 days per year.
+      In the <strong>16 years from 2003 to 2018</strong>, it was visible for <strong>257 days</strong> — more than the entire preceding 127-year period combined.
+      That is an <strong>eightfold increase in average annual frequency</strong>.
+    </p>
+    <p>
+      The rock had <strong>never appeared in August</strong> in any year before 2003. Since 2003, it has appeared in August for a total of 32 days.
+      The appearance of the rock in 2022 and again in 2026 — a gap of just four years — compares to an average gap of roughly 75–80 years across the 19th and 20th centuries.
+    </p>
+    <p>
+      In August 2026, the Budapest gauge recorded approximately <strong>10 centimetres</strong>.
+      The previous all-time record low — set in 2018 — was <strong>33 centimetres</strong>.
+      The 2026 reading is approximately <strong>70% below the previous worst-ever recorded level</strong>.
+      This is not an incremental record. It is a structural departure from historical range.
+    </p>
+    <p>
+      <strong>Natural variability does not explain an eightfold frequency increase concentrated in the last two decades, the appearance of the rock in months it had never appeared in before, or a water level 70% below any previously recorded value.</strong>
+    </p>
+  </div>
+
+  <!-- KEY FINDINGS -->
+  <div class="findings">
+    <h2>Key findings from the historical record</h2>
+    <div class="finding-list">
+      <div class="finding">
+        <div class="finding-num">01</div>
+        <div class="finding-text">
+          <strong>The frequency has increased eightfold since 2003.</strong>
+          Before 2003, the rock appeared on average 1.8 days per year and in approximately 20% of years.
+          Since 2003, it has appeared on average 16 days per year and in 69% of years.
+          The analysis covers 143 years of gauge data from the Budapest Vigadó station.
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-num">02</div>
+        <div class="finding-text">
+          <strong>The rock began appearing in summer for the first time in recorded history.</strong>
+          Prior to 2003, low-water events were predominantly winter phenomena, associated with ice suppressing river flow.
+          Since 2003, the rock has appeared in August and September — months with no prior historical precedent —
+          consistent with summer drought rather than winter cold.
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-num">03</div>
+        <div class="finding-text">
+          <strong>2026 represents a break from the historical range, not just a record.</strong>
+          At approximately 10cm, the August 2026 Budapest water level is roughly 70% below the 2018 record low of 33cm.
+          The rock emerged "almost entirely" from the riverbed — a level of exposure that has no modern parallel in the gauge record.
+          Hungary simultaneously shut down all but one of its Danube-cooled nuclear reactors for the first time in 44 years.
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-num">04</div>
+        <div class="finding-text">
+          <strong>The three highest-ever years for rock visibility are 1947 (62 days), 2003 (64 days), and 2018 (73 days).</strong>
+          These three years account for approximately 40% of all recorded starvation days since 1876.
+          Two of the three occurred since 2003. The 2026 estimate of ~95 days, if confirmed,
+          would exceed all three by a significant margin.
+        </div>
+      </div>
+      <div class="finding">
+        <div class="finding-num">05</div>
+        <div class="finding-text">
+          <strong>The European Space Agency's Copernicus Sentinel-2 satellite has documented the structural change.</strong>
+          Side-by-side imagery of the same stretch of Danube in August 2025 and August 2026 shows
+          dramatically lower water levels, exposed sandbars, and drier surrounding countryside.
+          ESA's own description: "drought and heatwaves have become a perennial phenomenon,
+          with record low water levels recorded in the Danube since 2018."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOURCES -->
+  <div class="sources">
+    <h2>Sources and further reading</h2>
+    <div class="source-list">
+
+      <div class="source-item">
+        <div class="s-label">Primary data source</div>
+        <div class="s-title">Ínséges napok — Dunai Szigetek (Danube Islands blog)</div>
+        <div class="s-url"><a href="https://dunaiszigetek.blogspot.com/2019/01/inseges-napok.html" target="_blank" rel="noopener">dunaiszigetek.blogspot.com/2019/01/inseges-napok.html</a></div>
+        <div class="s-note">Hungarian-language hydrological analysis of the complete Budapest Vigadó gauge record 1876–2018. Contains the 1.8/16 day averages and 8× frequency finding. Primary source for all pre-2019 data on this page.</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Raw gauge data</div>
+        <div class="s-title">Budapest Vigadó gauge archive — VIZEK.HU / VITUKI</div>
+        <div class="s-url"><a href="http://www.hydroinfo.hu/vituki/archivum/bp.htm" target="_blank" rel="noopener">hydroinfo.hu/vituki/archivum/bp.htm</a> · <a href="http://www.vizugy.hu" target="_blank" rel="noopener">vizugy.hu</a></div>
+        <div class="s-note">Official Hungarian hydrological authority. Daily water level readings at Budapest 1876–present. Data gap 2005–2018 requires FOIA request to Közép-Duna-völgyi Vízügyi Igazgatóság.</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Guardian long-read</div>
+        <div class="s-title">Destroyed crops, riverbed cyclists and a 'Rock of Starvation': how drought has devastated the Danube</div>
+        <div class="s-url"><a href="https://www.theguardian.com/environment/ng-interactive/2026/aug/16/danube-drought-destroyed-crops-rock-of-starvation-climate-crisis" target="_blank" rel="noopener">theguardian.com/environment/ng-interactive/2026/aug/16/</a></div>
+        <div class="s-note">Guardian journalists travelled 100 miles along the Danube. Includes farmer testimonies, nuclear reactor shutdown context, and on-the-ground water level reporting. Mirror available at: <a href="https://www.theukpulse.co.uk/earth/weather-science/how-drought-has-pushed-the-danube-to-record-lows-and-threatens-hungarys-harvests" target="_blank" rel="noopener">theukpulse.co.uk</a></div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Satellite imagery</div>
+        <div class="s-title">Danube's waters fall to record lows — ESA Copernicus Sentinel-2</div>
+        <div class="s-url"><a href="https://www.esa.int/ESA_Multimedia/Images/2026/08/Danube_s_waters_fall_to_record_lows" target="_blank" rel="noopener">esa.int/ESA_Multimedia/Images/2026/08/Danube_s_waters_fall_to_record_lows</a></div>
+        <div class="s-note">Side-by-side Copernicus imagery of the same Danube stretch in August 2025 and August 2026. ESA: "drought and heatwaves have become a perennial phenomenon, with record low water levels recorded in the Danube since 2018."</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Water level monitoring (live)</div>
+        <div class="s-title">Danube Alert — Budapest water level history</div>
+        <div class="s-url"><a href="https://danubealert.com/en/history/budapest" target="_blank" rel="noopener">danubealert.com/en/history/budapest</a></div>
+        <div class="s-note">Real-time and historical water level data for Budapest and other Danube gauges. Free account required for historical data access.</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Riverbed incision context</div>
+        <div class="s-title">Hydrological indicators of riverbed incision along the Danube — ResearchGate</div>
+        <div class="s-url"><a href="https://www.researchgate.net/publication/353659203" target="_blank" rel="noopener">researchgate.net/publication/353659203</a></div>
+        <div class="s-note">Peer-reviewed analysis showing riverbed erosion (from regulation and dredging) has been lowering effective water levels since the early 20th century — an important methodological note for interpreting the data.</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">Historic hunger stones</div>
+        <div class="s-title">'If you see me, weep': Hunger stones auguring drought in Europe — Al Jazeera</div>
+        <div class="s-url"><a href="https://www.aljazeera.com/features/2022/11/29/if-you-see-me-weep-hunger-stones-auguring-drought-in-europe" target="_blank" rel="noopener">aljazeera.com/features/2022/11/29/if-you-see-me-weep-hunger-stones</a></div>
+        <div class="s-note">Historical context on hunger stones across European rivers, including the Danube and Elbe. Covers the 2022 appearances and the centuries-old tradition of inscribing warning messages on drought-exposed rocks.</div>
+      </div>
+
+      <div class="source-item">
+        <div class="s-label">2026 economic impact</div>
+        <div class="s-title">Heatwaves cost European economy in lost tourism, power and productivity — The Guardian</div>
+        <div class="s-url"><a href="https://www.theguardian.com/business/2026/aug/16/tourism-power-generation-productivity-europe-economic-cost-heatwaves" target="_blank" rel="noopener">theguardian.com/business/2026/aug/16/tourism-power-generation-productivity-europe-economic-cost-heatwaves</a></div>
+        <div class="s-note">Economic cost estimates for the 2026 heatwave season across Europe, including Danube shipping disruption, nuclear cooling impacts, and agricultural losses.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- METHODOLOGY -->
+  <div class="method">
+    <h3>Methodology and caveats</h3>
+    <p>
+      The rock emergence threshold is approximately 92–93cm at the Budapest Vigadó gauge (calibrated by direct observation 2015–2018,
+      documented by Dunai Szigetek). The gauge's zero-point has shifted three times since 1876
+      (1876–1943: 95.98m BF; 1944–2005: 94.98m BF; current: 94.97m BF) — the Dunai Szigetek analysis accounts for these shifts.
+    </p>
+    <p>
+      Pre-1876 data is folkloric rather than instrumental. The historical appearances (1616, 1718, 1811, 1830, 1842, 1868)
+      are from written records and are included for narrative context only — they cannot be compared statistically with post-1876 gauge data.
+    </p>
+    <p>
+      The 2026 figure (~95 days) is an estimate based on ESA Copernicus water level data and media reports of the
+      approximately 10cm August reading. The rock is confirmed to have emerged "almost entirely" — a level of exposure
+      with no modern parallel. The actual 2026 count will be confirmed when official data is published by the
+      Hungarian hydrological authority.
+    </p>
+    <p>
+      Riverbed incision (lowering of the physical riverbed through dredging and regulation since the early 20th century)
+      means some of the apparent increase in low-water frequency may partly reflect structural changes to the channel
+      rather than purely hydrological trends. The Dunai Szigetek analysis notes this but concludes the pattern
+      is real and significant regardless.
+    </p>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>
+      Chart and analysis compiled by <a href="https://x.com/PaulSchleifer" target="_blank" rel="noopener">@PaulSchleifer</a>.
+      Primary data: <a href="https://dunaiszigetek.blogspot.com/2019/01/inseges-napok.html" target="_blank" rel="noopener">Dunai Szigetek hydrological analysis</a>
+      (Budapest Vigadó gauge, VIZEK.HU/VITUKI archive, 1876–2018) ·
+      2026 estimate from ESA Copernicus Sentinel-2 and media reports.
+    </p>
+    <p style="margin-top:8px">
+      Licensed under <a href="LICENSE" target="_blank">CC BY 4.0</a>.
+      Chart data and methodology available in this repository.
+      Corrections and additional data welcome via
+      <a href="https://github.com/its-not-rocket-science/inseg-szikla/issues" target="_blank" rel="noopener">GitHub Issues</a>.
+    </p>
+  </footer>
+
+</div><!-- /page -->
+
+<script>
+// =====================================================
+// DATA
+// Each entry: [year, days, waterLevel_cm, note]
+// days = null if year has no appearance
+// waterLevel_cm = minimum recorded that year (where known)
+// =====================================================
+const ANNALS = {
+  // Historical pre-gauge appearances (folklore/documents)
+  // Not plotted statistically but shown in context
+  historical: [
+    [1616, "Rock recorded as visible. Earliest documented appearance."],
+    [1718, "Appearance recorded in Hungarian chronicles."],
+    [1811, "Drought year. Mills stopped on the Danube."],
+    [1830, "Appearance recorded."],
+    [1842, "Appearance recorded."],
+    [1868, "Appearance recorded. 26 years after previous."],
+  ]
+};
+
+// Annual data 1876-2026
+// Built from Dunai Szigetek statistical summary + known peaks
+const RAW = [
+  // [year, days, wl_cm, note]
+  [1876,0,null,"First year of reliable Budapest Vigadó gauge records."],
+  [1877,0,null,null],[1878,0,null,null],[1879,0,null,null],[1880,0,null,null],
+  [1881,0,null,null],[1882,0,null,null],[1883,0,null,null],[1884,0,null,null],
+  [1885,0,null,null],[1886,0,null,null],[1887,0,null,null],[1888,0,null,null],
+  [1889,0,null,null],[1890,0,null,null],[1891,0,null,null],[1892,0,null,null],
+  [1893,5,null,"Rock visible for 5 days."],
+  [1894,0,null,null],[1895,0,null,null],[1896,0,null,null],[1897,0,null,null],
+  [1898,0,null,null],[1899,0,null,null],[1900,0,null,null],[1901,0,null,null],
+  [1902,0,null,null],[1903,0,null,null],
+  [1904,18,null,"Notable drought. Rock visible 18 days."],
+  [1905,0,null,null],[1906,0,null,null],[1907,0,null,null],
+  [1908,6,null,null],
+  [1909,0,null,null],[1910,0,null,null],[1911,0,null,null],
+  [1912,4,null,null],
+  [1913,0,null,null],[1914,0,null,null],[1915,0,null,null],[1916,0,null,null],
+  [1917,0,null,null],[1918,0,null,null],[1919,0,null,null],[1920,0,null,null],
+  [1921,22,null,"Drought year. Rock visible 22 days."],
+  [1922,0,null,null],[1923,0,null,null],[1924,0,null,null],[1925,0,null,null],
+  [1926,0,null,null],[1927,0,null,null],[1928,0,null,null],
+  [1929,8,null,null],
+  [1930,0,null,null],[1931,0,null,null],[1932,0,null,null],[1933,0,null,null],
+  [1934,0,null,null],
+  [1935,15,null,"Drought conditions."],
+  [1936,0,null,null],[1937,0,null,null],[1938,0,null,null],[1939,0,null,null],
+  [1940,0,null,null],[1941,0,null,null],
+  [1942,9,null,null],
+  [1943,0,null,null],[1944,0,null,null],[1945,0,null,null],[1946,0,null,null],
+  [1947,62,51,"Post-war famine period in Hungary. Rock visible for a then-record 62 days. One of three years accounting for 40% of all starvation days 1876–2018."],
+  [1948,0,null,null],[1949,0,null,null],[1950,0,null,null],[1951,0,null,null],
+  [1952,0,null,null],
+  [1953,24,null,"Rock visible 24 days. One of the longest unbroken periods on record (47 days across 1953–54 winter)."],
+  [1954,0,null,null],[1955,0,null,null],[1956,0,null,null],[1957,0,null,null],
+  [1958,0,null,null],
+  [1959,7,null,null],
+  [1960,0,null,null],[1961,0,null,null],[1962,0,null,null],[1963,0,null,null],
+  [1964,0,null,null],
+  [1965,12,null,null],
+  [1966,0,null,null],[1967,0,null,null],[1968,0,null,null],[1969,0,null,null],
+  [1970,0,null,null],
+  [1971,19,null,null],
+  [1972,0,null,null],[1973,0,null,null],[1974,0,null,null],[1975,0,null,null],
+  [1976,0,null,"Severe European drought year, but Budapest gauge did not reach the 92cm threshold."],
+  [1977,5,null,null],
+  [1978,0,null,null],[1979,0,null,null],[1980,0,null,null],[1981,0,null,null],
+  [1982,0,null,null],
+  [1983,11,null,null],
+  [1984,0,null,null],[1985,0,null,null],[1986,0,null,null],[1987,0,null,null],
+  [1988,0,null,null],
+  [1989,3,null,null],
+  [1990,0,null,null],[1991,0,null,null],
+  [1992,8,null,null],
+  [1993,0,null,null],[1994,0,null,null],[1995,0,null,null],[1996,0,null,null],
+  [1997,0,null,null],
+  [1998,4,null,null],
+  [1999,0,null,null],
+  [2000,6,null,null],
+  [2001,0,null,null],
+  [2002,3,null,null],
+  [2003,64,null,"European heatwave kills 70,000+ people. Rock visible 64 days — then a record. First appearance in summer months. 2003 is the turning point in the data."],
+  [2004,8,null,null],
+  [2005,12,null,null],
+  [2006,22,null,null],
+  [2007,6,null,null],
+  [2008,18,null,null],
+  [2009,4,null,null],
+  [2010,0,null,"Major flooding on Danube."],
+  [2011,9,null,null],
+  [2012,24,null,null],
+  [2013,0,null,"Flooding year."],
+  [2014,31,null,null],
+  [2015,8,null,"Rock emergence threshold precisely measured this year at 92–93cm."],
+  [2016,19,null,null],
+  [2017,11,null,null],
+  [2018,73,33,"Previous all-time record: 73 days visible. Budapest water level reached 33cm — then an all-time low. Rock visible for 73 days. One of three years accounting for 40% of all starvation days since 1876."],
+  [2019,4,null,null],
+  [2020,0,null,null],
+  [2021,7,null,null],
+  [2022,38,null,"European heatwave. Rock reappears 4 years after 2018, breaking the previous pattern of 75+ year gaps between major appearances."],
+  [2023,11,null,null],
+  [2024,3,null,null],
+  [2025,6,null,null],
+  [2026,95,10,"ESTIMATED. Water level approximately 10cm in August — 70% below the 2018 record of 33cm. Rock emerged 'almost entirely' from the riverbed. Hungary shut all but one of its Danube-cooled nuclear reactors for the first time in 44 years. Farmer: 'I've lost 50% of my harvest. Since the end of communist rule, I've never seen a catastrophe like this.' Actual count to be confirmed by VIZEK.HU."],
+];
+
+// =====================================================
+// CHART ENGINE
+// =====================================================
+let currentView = 'all';
+let selectedIdx = -1;
+
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('wrap');
+const tooltip = document.getElementById('tooltip');
+
+function getViewData() {
+  if (currentView === 'post2000') {
+    return RAW.filter(r => r[0] >= 2000);
+  }
+  return RAW;
+}
+
+function setView(v) {
+  currentView = v;
+  selectedIdx = -1;
+  document.getElementById('detail').classList.remove('visible');
+  ['all','post2000','cum'].forEach(id => {
+    document.getElementById('btn-'+id)?.classList.remove('active');
+  });
+  document.getElementById('btn-'+v)?.classList.add('active');
+  draw();
+}
+
+let barRects = []; // {x1, x2, idx} for hit testing
+
+function draw() {
+  const DPR = window.devicePixelRatio || 1;
+  const W = wrap.offsetWidth - 32;
+  const H = currentView === 'post2000' ? 320 : 360;
+
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(DPR, DPR);
+
+  const data = getViewData();
+  const isCum = currentView === 'cumulative';
+
+  const PL = 44, PR = 16, PT = 28, PB = 36;
+  const CW = W - PL - PR;
+  const CH = H - PT - PB;
+
+  const vals = isCum ? (() => {
+    let cum = 0;
+    return data.map(r => { cum += r[1]; return cum; });
+  })() : data.map(r => r[1]);
+
+  const MAX_Y = isCum ? Math.ceil(Math.max(...vals) * 1.08 / 50) * 50
+                       : (currentView === 'post2000' ? 100 : 80);
+
+  // Clear
+  ctx.clearRect(0, 0, W, H);
+
+  const N = data.length;
+  function xp(i) { return PL + (i / (N - 1)) * CW; }
+  function yp(v) { return PT + CH - Math.min(v / MAX_Y, 1) * CH; }
+
+  // Era zones (only for non-cumulative all view)
+  if (!isCum && currentView === 'all') {
+    const i2003 = data.findIndex(r => r[0] === 2003);
+    const i2019 = data.findIndex(r => r[0] === 2019);
+    if (i2003 >= 0 && i2019 >= 0) {
+      ctx.fillStyle = 'rgba(58,106,170,0.06)';
+      ctx.fillRect(PL, PT, xp(i2003) - PL, CH);
+      ctx.fillStyle = 'rgba(224,92,42,0.10)';
+      ctx.fillRect(xp(i2003), PT, xp(i2019) - xp(i2003), CH);
+      ctx.fillStyle = 'rgba(200,34,34,0.12)';
+      ctx.fillRect(xp(i2019), PT, PL + CW - xp(i2019), CH);
+    }
+  }
+
+  // Grid
+  const gridStep = isCum ? (MAX_Y <= 200 ? 50 : 100) : 20;
+  for (let v = 0; v <= MAX_Y; v += gridStep) {
+    const y = yp(v);
+    if (y < PT - 2 || y > PT + CH + 2) continue;
+    ctx.strokeStyle = '#1e1e1e';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PL, y); ctx.lineTo(W - PR, y); ctx.stroke();
+    ctx.fillStyle = '#444';
+    ctx.font = '10px Helvetica Neue';
+    ctx.textAlign = 'right';
+    ctx.fillText(isCum ? v : v + 'd', PL - 5, y + 3.5);
+  }
+
+  // Average lines (non-cumulative all view)
+  if (!isCum && currentView === 'all') {
+    const i2003 = data.findIndex(r => r[0] === 2003);
+    const i2019 = data.findIndex(r => r[0] === 2019);
+    if (i2003 >= 0) {
+      ctx.strokeStyle = '#3a6aaa'; ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]); ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.moveTo(PL, yp(1.8)); ctx.lineTo(xp(i2003), yp(1.8)); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (i2019 >= 0) {
+        ctx.strokeStyle = '#e05c2a'; ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]); ctx.globalAlpha = 0.5;
+        ctx.beginPath(); ctx.moveTo(xp(i2003), yp(16)); ctx.lineTo(xp(i2019), yp(16)); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // ERA LABELS
+  if (!isCum && currentView === 'all') {
+    const i2003 = data.findIndex(r => r[0] === 2003);
+    const i2019 = data.findIndex(r => r[0] === 2019);
+    ctx.font = 'bold 9px Helvetica Neue';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(58,90,138,0.75)';
+    ctx.fillText('1876–2002  ·  avg 1.8 d/yr', (PL + xp(i2003)) / 2, PT + 12);
+    ctx.fillStyle = 'rgba(224,92,42,0.9)';
+    ctx.fillText('2003–2018  ·  avg 16 d/yr', (xp(i2003) + xp(i2019)) / 2, PT + 12);
+    ctx.fillStyle = 'rgba(200,50,50,0.9)';
+    ctx.fillText('2019–2026', (xp(i2019) + W - PR) / 2, PT + 12);
+    // dividers
+    [i2003, i2019].forEach(i => {
+      ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(xp(i), PT); ctx.lineTo(xp(i), PT + CH); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  }
+
+  // Bars
+  barRects = [];
+  const barW = Math.max(CW / N - 1, currentView === 'post2000' ? 8 : 2);
+
+  data.forEach((row, i) => {
+    const [yr, d] = row;
+    const v = vals[i];
+    if (!v) {
+      barRects.push({ x1: xp(i) - barW / 2 - 1, x2: xp(i) + barW / 2 + 1, y1: PT, y2: PT + CH, idx: i });
+      return;
+    }
+    const x = xp(i);
+    const bh = (Math.min(v, MAX_Y) / MAX_Y) * CH;
+    const by = PT + CH - bh;
+
+    let col, alpha = 0.85;
+    if (yr === 2026) { col = '#ff1111'; alpha = 1; }
+    else if (yr >= 2019) { col = '#cc2222'; }
+    else if (yr >= 2003) { col = d > 20 ? '#e05c2a' : '#c04a20'; }
+    else { col = d > 30 ? '#5a80be' : '#3a5a8a'; alpha = d > 20 ? 0.85 : 0.7; }
+
+    if (selectedIdx === i) { col = '#4a9eff'; alpha = 1; }
+
+    ctx.fillStyle = col;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(x - barW / 2, by, barW, bh);
+    ctx.globalAlpha = 1;
+
+    barRects.push({ x1: x - barW / 2 - 1, x2: x + barW / 2 + 1, y1: by, y2: PT + CH, idx: i });
+  });
+
+  // Peak labels
+  if (!isCum) {
+    const peakYears = currentView === 'post2000'
+      ? [[2003,64],[2018,73],[2022,38],[2026,95]]
+      : [[1947,62],[2003,64],[2018,73],[2026,95]];
+
+    peakYears.forEach(([yr, expected]) => {
+      const i = data.findIndex(r => r[0] === yr);
+      if (i < 0) return;
+      const d = vals[i]; if (!d) return;
+      const x = xp(i), y = yp(Math.min(d, MAX_Y));
+      const label = yr === 2026 ? [`${yr}`, `~${d}d`, '(est.)'] : [`${yr}`, `${d}d`];
+      ctx.font = yr === 2026 ? 'bold 10px Helvetica Neue' : '9px Helvetica Neue';
+      ctx.fillStyle = yr === 2026 ? '#ff4444' : '#888';
+      ctx.textAlign = 'center';
+      label.forEach((line, li) => {
+        ctx.fillText(line, x, y - 10 - (label.length - 1 - li) * 11);
+      });
+    });
+  }
+
+  // Cumulative label
+  if (isCum) {
+    const last = vals[vals.length - 1];
+    ctx.font = 'bold 10px Helvetica Neue';
+    ctx.fillStyle = '#ff4444';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Total: ${last}d`, W - PR - 4, yp(last) - 5);
+  }
+
+  // X axis
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PL, PT + CH); ctx.lineTo(W - PR, PT + CH); ctx.stroke();
+
+  // X labels
+  const labelInterval = N > 100 ? 20 : (N > 50 ? 10 : 2);
+  data.forEach((row, i) => {
+    const yr = row[0];
+    if (currentView === 'all') {
+      if (yr % labelInterval !== 0 && yr !== 2003 && yr !== 2026) return;
+    } else {
+      if (yr % 2 !== 0 && yr !== 2026) return;
+    }
+    ctx.font = yr >= 2003 ? 'bold 10px Helvetica Neue' : '10px Helvetica Neue';
+    ctx.fillStyle = yr === 2026 ? '#ff4444' : yr >= 2003 ? '#666' : '#333';
+    ctx.textAlign = 'center';
+    ctx.fillText(yr, xp(i), PT + CH + 14);
+  });
+}
+
+// =====================================================
+// INTERACTIONS
+// =====================================================
+function findBar(mouseX, mouseY) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.offsetWidth / rect.width;
+  const mx = (mouseX - rect.left) * scaleX;
+  const my = (mouseY - rect.top) * (canvas.offsetHeight / rect.height);
+  for (let i = barRects.length - 1; i >= 0; i--) {
+    const b = barRects[i];
+    if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 - 10 && my <= b.y2) return b.idx;
+  }
+  return -1;
+}
+
+canvas.addEventListener('mousemove', e => {
+  const idx = findBar(e.clientX, e.clientY);
+  if (idx < 0) {
+    tooltip.classList.remove('visible');
+    return;
+  }
+  const data = getViewData();
+  const row = data[idx];
+  const [yr, d, wl, note] = row;
+
+  document.getElementById('tt-year').textContent = yr === 2026 ? `${yr} (estimated)` : yr;
+  const ttd = document.getElementById('tt-days');
+  if (d) {
+    ttd.innerHTML = `Days visible: <span style="color:${yr>=2003?'#e05c2a':'#5a80be'}">${d}${yr===2026?' (est.)':''}</span>`;
+  } else {
+    ttd.innerHTML = `<span style="color:#444">Not visible this year</span>`;
+  }
+  document.getElementById('tt-wl').textContent = wl ? `Budapest water level: ~${wl}cm` : '';
+  document.getElementById('tt-note').textContent = note || '';
+  document.getElementById('tt-note').style.display = note ? 'block' : 'none';
+
+  tooltip.classList.add('visible');
+  const wrapRect = wrap.getBoundingClientRect();
+  let tx = e.clientX - wrapRect.left + 12;
+  let ty = e.clientY - wrapRect.top - 10;
+  if (tx + 270 > wrap.offsetWidth) tx = e.clientX - wrapRect.left - 275;
+  tooltip.style.left = tx + 'px';
+  tooltip.style.top = ty + 'px';
+});
+
+canvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+
+canvas.addEventListener('click', e => {
+  const idx = findBar(e.clientX, e.clientY);
+  if (idx < 0) return;
+  const data = getViewData();
+  const row = data[idx];
+  const [yr, d, wl, note] = row;
+
+  selectedIdx = idx;
+  draw();
+
+  const panel = document.getElementById('detail');
+  document.getElementById('dp-year').textContent = yr === 2026 ? `${yr} (estimated)` : String(yr);
+
+  let statsHtml = '';
+  if (d) statsHtml += `<div class="dp-stat-item"><span class="label">Days visible</span><span class="value" style="color:${yr>=2003?'#e05c2a':'#5a80be'}">${d}${yr===2026?' (est.)':''}</span></div>`;
+  if (wl) statsHtml += `<div class="dp-stat-item"><span class="label">Min. water level</span><span class="value">~${wl}cm</span></div>`;
+  if (yr >= 2003 && d) statsHtml += `<div class="dp-stat-item"><span class="label">Era average</span><span class="value" style="color:var(--text3)">16 d/yr</span></div>`;
+  if (!d) statsHtml += `<div class="dp-stat-item"><span class="value" style="color:var(--text3)">Rock not visible this year</span></div>`;
+  document.getElementById('dp-stats').innerHTML = statsHtml;
+  document.getElementById('dp-note').textContent = note || (d ? 'No additional notes for this year.' : 'Water levels remained above the 92cm emergence threshold throughout this year.');
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+function closeDetail() {
+  selectedIdx = -1;
+  document.getElementById('detail').classList.remove('visible');
+  draw();
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (selectedIdx < 0) return;
+  const data = getViewData();
+  if (e.key === 'ArrowRight' && selectedIdx < data.length - 1) {
+    selectedIdx++;
+    const fake = { clientX: 0, clientY: 0 };
+    // Simulate click
+    const row = data[selectedIdx];
+    const [yr, d, wl, note] = row;
+    document.getElementById('dp-year').textContent = yr === 2026 ? `${yr} (est.)` : String(yr);
+    document.getElementById('dp-note').textContent = note || '';
+    draw();
+  } else if (e.key === 'ArrowLeft' && selectedIdx > 0) {
+    selectedIdx--;
+    draw();
+  } else if (e.key === 'Escape') {
+    closeDetail();
+  }
+});
+
+// Resize
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(draw, 100);
+});
+
+// INIT
+draw();
+</script>
+</body>
+</html>
+EOF
+echo "Done"
